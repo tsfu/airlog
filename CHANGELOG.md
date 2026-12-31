@@ -1,5 +1,22 @@
 # AirLog Changelog
 
+## [1.6.0] - 2026.12.31
+
+#### Added
+- Tab URLs (`#globe`, `#trips`, `#stats`, `#radar`): refresh keeps the current tab, tabs can be linked, Back works.
+- Unit tests for data loading, trip add/edit/delete, JSON and FR24 import, export, stats and helpers (`node --test test/*.test.js`).
+
+#### Changed
+- Leaflet now loads on first Radar open instead of on every page load.
+
+#### Fixed
+- Trips table and Stats no longer break if an airline, aircraft or airport code is missing from the data files.
+- Airline names: an active airline is no longer replaced by a defunct one with the same ICAO code (e.g. JAL, SWR).
+- A blank row in `airports.csv` no longer creates an empty airport entry.
+
+#### Removed
+- Unused `data/OpenFlightsAirports.csv`.
+
 ## [1.5.0] - 2026.08.15
 
 #### Added

@@ -38,6 +38,8 @@ To test the app locally, you may use `git clone` to grab the code, then:
  - Open terminal and run ` http-server .` to start local server.
  - Go to the prompted address in your browser to view the project site.
 
+To run the unit tests (Node 20+, no npm install needed): `node --test test/*.test.js`. The first run downloads luxon and PapaParse from the same CDN URLs as `index.html` and checks their SRI hashes.
+
 There are 4 UI tabs for this app:
 - Globe (3D earth view): Uses `CesiumJS` to visualize the routes of a user's past trips on 3D earth.
 - Trips (log view): A table that holds all user input (display travel data and serve as data source). Using different buttons on this page, you can view(including search and sort), add, edit, and import/export trips.
@@ -181,6 +183,9 @@ This app relies on aviation data from external repos and public sources. Some sm
 ## TODOs
   ### Planned
    - Fix or close issues on Github repo.
+   - Load the Cesium globe only when the Globe tab is opened.
+   - Move scripts to native ES modules (no build step) and grow unit test coverage.
+   - Offline support (PWA).
   ### Long term
    - Separate page or modal: single trip view
    - Table pagination? (TBD)

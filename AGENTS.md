@@ -11,8 +11,8 @@ GitHub Pages at `https://tsfu.github.io/airlog/`. A Cloudflare Worker in `worker
 npx http-server .        # serves on http://localhost:8080
 ```
 
-- Use port **8080**: the Worker's CORS allowlist only accepts `localhost:8080`, `127.0.0.1:8080` and the GitHub Pages origin.
-- There is no `package.json`, bundler, linter, test runner or CI. Do not add one unless the owner asks.
+- The Worker's CORS allowlist accepts the GitHub Pages origin and `localhost` / `127.0.0.1` on any port.
+- There is no `package.json`, bundler, linter or CI; unit tests use Node's built-in runner. Do not add npm tooling unless the owner asks.
 
 ## Layout
 
@@ -27,16 +27,18 @@ npx http-server .        # serves on http://localhost:8080
 | `styles.css` | Styles for every tab except Radar |
 | `radar.css` | All Radar styles (keep radar rules out of `styles.css`) |
 | `worker/` | Cloudflare Worker (`worker.js`, `wrangler.toml`, deploy guide in `worker/README.md`) |
-| `data/` | `airports.csv`, `airlines.json`, `aircrafts.json`, `sample_trips.json`, `OpenFlightsAirports.csv` |
+| `data/` | `airports.csv`, `airlines.json`, `aircrafts.json`, `sample_trips.json` |
 | `assets/` | `airline_logos/<ICAO>.png`, `airline_banners/<ICAO>.png`, `DepartureMono-Regular.woff2`, icons |
+| `test/` | Unit tests (`*.test.js`) and `harness.js`, which loads the app scripts into Node |
 
 ## How the code fits together
 
 - **No ES modules.** Scripts load in order at the end of `index.html`: CDN libs, then `utils.js` → `table.js` → `stats.js` → `main.js` → `radar.js`.
   Everything except `radar.js` shares the global scope, so check for name clashes before adding a top-level function.
 - **jQuery 3.7.1** is used across `main.js`, `table.js`, `stats.js` and `utils.js`. `radar.js` uses plain DOM APIs; keep it that way.
-- **Tabs:** each panel is a `.tab-content` div; `openTab(event, id)` in `main.js` shows it. The Radar tab is initialized
-  lazily on first open via `window.initRadarTab()`. A new tab needs a navbar link, a panel, and (if heavy) a lazy init hook.
+- **Tabs:** each panel is a `.tab-content` div. Nav links are hash URLs (`#globe`, `#trips`, `#stats`, `#radar`); `TAB_ROUTES`
+  in `main.js` maps them to panel ids and `openTab(route)` runs on `hashchange` and page load. The Radar tab is initialized
+  lazily on first open via `window.initRadarTab()`. A new tab needs a navbar link, a panel, a `TAB_ROUTES` entry, and (if heavy) a lazy init hook.
 - **Trips** live in IndexedDB (`airlog` DB, `trips` store, keyPath `id`) with a localStorage fallback (`tripsStorage`).
   Trip shape is documented in README → Data Model. Required: `departureIATA`, `arrivalIATA`, `takeOffTime`, `landingTime`.
 - **Codes:** airports by IATA, airlines by **ICAO** (3-letter), aircraft by IATA designator. Logo/banner files are named by airline ICAO.
@@ -50,7 +52,7 @@ npx http-server .        # serves on http://localhost:8080
 | adsb.lol, adsb.fi | Radar | Through the Worker `/adsb` route; direct browser calls are a last-resort fallback (usually CORS-blocked) |
 | ADSBDB | Radar | Worker enriches callsigns with route data (capped per request) |
 | Nominatim (OSM) | Radar slides | Reverse geocoding for the `@ CITY, ST` label; no key |
-| OpenStreetMap tiles + Leaflet 1.9.4 | Radar map | |
+| OpenStreetMap tiles + Leaflet 1.9.4 | Radar map | Leaflet loads on first Radar open via `loadLeaflet()`; its URLs and SRI hashes are `LEAFLET_CSS`/`LEAFLET_JS` in `radar.js` |
 | VT323 (Google Fonts) | Radar Show Map button, slide counter | |
 | Departure Mono (self-hosted, SIL OFL) | Radar slide cards | **Not on Google Fonts.** Keep its `@font-face` inline in `index.html`; moving it into `radar.css` broke loading |
 
@@ -88,11 +90,21 @@ All CDN `<script>`/`<link>` tags are **version-pinned with SRI hashes**. Keep th
 
 ## Validate before handing over
 
-There are no automated tests. At minimum:
+Run the unit tests (Node 20+, no npm) and syntax-check every changed JS file:
 
 ```bash
-node -e "new Function(require('fs').readFileSync('radar.js','utf8')); console.log('ok')"   # syntax check, per changed JS file
+node --test test/*.test.js
+node -e "new Function(require('fs').readFileSync('radar.js','utf8')); console.log('ok')"
 ```
+
+- `test/harness.js` runs the real `utils.js`, `table.js`, `stats.js` and `main.js` in a Node `vm` context with fakes for
+  the DOM, jQuery, Cesium, storage and GeoTZ. Tests drive the app like a user (`submitTripForm`, `editTrip`,
+  `deleteTrip`, `importJson`, `importFR24`, `exportJson`) or call its global functions through `app.eval("name")`.
+- luxon and PapaParse are downloaded from the exact `index.html` CDN URLs on first run, checked against their SRI
+  hashes, and cached in `test/.cache/` (gitignored).
+- Timezones come from `AIRPORT_TIMEZONES` in the harness; add an airport there before using it in a duration test.
+- Add or update tests with every logic change. `radar.js` (an IIFE) and the Worker have no unit tests yet.
+- Objects from the app live in another realm: wrap them with `plain()` (or `app.trips`) before `deepStrictEqual`.
 
 Then check in the browser (the owner usually does this; ask rather than assume):
 Globe renders routes, Trips add/edit/delete/import/export work, Stats load, Radar scan → cards → slides → Show Map → fullscreen.
