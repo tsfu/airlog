@@ -156,12 +156,11 @@ function flightToHTML(airlineICAO, flightNumber) {
 }
 
 function airportToCountryIconHTML(airportIATA) {
-  // Note that airport IATA should already got validated here.
-  const countryCode = airportDataMap
-    .get(airportIATA)
-    .country_code.toLowerCase();
-  const html = '<span class="fi fi-' + countryCode + '"></span> ';
-  return html;
+  const countryCode = airportDataMap.get(airportIATA)?.country_code;
+  if (!countryCode) {
+    return "";
+  }
+  return '<span class="fi fi-' + countryCode.toLowerCase() + '"></span> ';
 }
 
 function timeToHTML(takeoff, landing) {
@@ -199,14 +198,10 @@ function populateRow(trip, row) {
   cells[0].innerHTML = flightToHTML(trip.airline, trip.flightNumber);
   cells[0].setAttribute("data-sort", trip.flightNumber);
   cells[0].classList.add("tooltip-cell");
-  if (trip.airline) {
-    cells[0].setAttribute(
-      "data-tooltip",
-      airlineDataMap.get(trip.airline).name
-    );
-  } else {
-    cells[0].setAttribute("data-tooltip", "Unknown Airline");
-  }
+  cells[0].setAttribute(
+    "data-tooltip",
+    airlineDataMap.get(trip.airline)?.name || "Unknown Airline"
+  );
 
   cells[1].innerHTML = timeToHTML(trip.takeOffTime, trip.landingTime);
 
@@ -220,7 +215,7 @@ function populateRow(trip, row) {
   cells[2].classList.add("tooltip-cell");
   cells[2].setAttribute(
     "data-tooltip",
-    airportDataMap.get(trip.departureIATA).airport
+    airportDataMap.get(trip.departureIATA)?.airport || trip.departureIATA
   );
 
   cells[3].innerHTML =
@@ -233,7 +228,7 @@ function populateRow(trip, row) {
   cells[3].classList.add("tooltip-cell");
   cells[3].setAttribute(
     "data-tooltip",
-    airportDataMap.get(trip.arrivalIATA).airport
+    airportDataMap.get(trip.arrivalIATA)?.airport || trip.arrivalIATA
   );
 
   cells[4].textContent = trip.duration;
@@ -245,16 +240,12 @@ function populateRow(trip, row) {
   cells[5].textContent = trip.distance;
   cells[5].setAttribute("data-sort", trip.distance.slice(0, -2));
 
-  if (trip.aircraft) {
+  const aircraftInfo = aircraftDataMap.get(trip.aircraft);
+  if (aircraftInfo) {
     cells[6].innerHTML =
-      "<p><b>" +
-      escapeHTML(aircraftDataMap.get(trip.aircraft).icao_code) +
-      "</b></p>";
+      "<p><b>" + escapeHTML(aircraftInfo.icao_code) + "</b></p>";
     cells[6].classList.add("tooltip-cell");
-    cells[6].setAttribute(
-      "data-tooltip",
-      aircraftDataMap.get(trip.aircraft).name
-    );
+    cells[6].setAttribute("data-tooltip", aircraftInfo.name);
   } else {
     cells[6].innerHTML = "<p><b>unknown</b></p>";
     cells[6].classList.remove("tooltip-cell");

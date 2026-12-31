@@ -273,26 +273,40 @@ async function deleteTripFromStorage(tripId) {
   }
 }
 
-// switch between tabs
-function openTab(event, tabName) {
-  // Get all elements with class="tab-content" and hide them
-  const tabContents = $(".tab-content");
-  tabContents.removeClass("active");
+// URL hash -> tab panel id; unknown or empty hashes open Trips.
+const TAB_ROUTES = {
+  globe: "cesiumContainer",
+  trips: "travel-log",
+  stats: "travel-stats",
+  radar: "radar-view",
+};
+const DEFAULT_TAB_ROUTE = "trips";
 
-  // Show the current tab and add "active" class to the clicked tab
+// switch between tabs
+function openTab(route) {
+  if (!Object.hasOwn(TAB_ROUTES, route)) {
+    route = DEFAULT_TAB_ROUTE;
+  }
+  const tabName = TAB_ROUTES[route];
+
+  $(".tab-content").removeClass("active");
   $("#" + tabName).addClass("active");
 
-  // Remove active state from all links
-  const tabLinks = $(".tab-link");
-  tabLinks.removeClass("active");
+  $(".tab-link").removeClass("active");
+  $('.tab-link[href="#' + route + '"]').addClass("active");
 
-  // Add active state to the clicked tab link
-  event.currentTarget.classList.add("active");
-
-  if (tabName === "radar-view" && typeof window.initRadarTab === "function") {
+  if (route === "radar" && typeof window.initRadarTab === "function") {
     window.initRadarTab();
   }
 }
+
+function openTabFromHash() {
+  openTab(window.location.hash.slice(1));
+}
+
+window.addEventListener("hashchange", openTabFromHash);
+// Wait for DOM ready so radar.js (loaded after this file) has registered initRadarTab.
+$(openTabFromHash);
 
 // load airport info into map
 async function init() {

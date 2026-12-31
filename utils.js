@@ -573,7 +573,9 @@ async function getAirportDataAsync() {
 
     // Step 3: Store parsed data in the map
     parsedData.forEach((airport) => {
-      airportDataMap.set(airport.iata, airport);
+      if (airport.iata) {
+        airportDataMap.set(airport.iata, airport);
+      }
     });
 
     console.log("INFO: Airport data map is now completed. Index:IATA");
@@ -595,9 +597,15 @@ async function getAirlineDataAsync() {
     // k-v map based on airline ICAO (unique)
     airlineData.forEach((airline) => {
       // drop entries missing ICAO key
-      if (airline.icao) {
-        airlineDataMap.set(airline.icao, airline);
+      if (!airline.icao) {
+        return;
       }
+      // Several airlines can share an ICAO code; don't let a defunct one replace an active one.
+      const existing = airlineDataMap.get(airline.icao);
+      if (existing && existing.active === "Y" && airline.active !== "Y") {
+        return;
+      }
+      airlineDataMap.set(airline.icao, airline);
     });
 
     console.log("INFO: Airline data map is now completed. Index:ICAO");

@@ -39,32 +39,17 @@
         font-display: swap;
       }
     </style>
-    <link
-      rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-      crossorigin="anonymous"
-      referrerpolicy="no-referrer"
-    />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="radar.css" />
   </head>
   <body>
     <!-- Nav Bar -->
     <div class="navbar">
-      <a href="#" id="logo" onclick="openTab(event, 'cesiumContainer')"><i>AirLog </i></a>
-      <a href="#" class="tab-link" onclick="openTab(event, 'cesiumContainer')"
-        >Globe</a
-      >
-      <a href="#" class="tab-link" onclick="openTab(event, 'travel-log')"
-        >Trips</a
-      >
-      <a href="#" class="tab-link" onclick="openTab(event, 'travel-stats')"
-        >Stats</a
-      >
-      <a href="#" class="tab-link" onclick="openTab(event, 'radar-view')"
-        >Radar</a
-      >
+      <a href="#globe" id="logo"><i>AirLog </i></a>
+      <a href="#globe" class="tab-link">Globe</a>
+      <a href="#trips" class="tab-link">Trips</a>
+      <a href="#stats" class="tab-link">Stats</a>
+      <a href="#radar" class="tab-link">Radar</a>
       <a href="https://github.com/tsfu/TravelMap" class="tab-link-ex">About</a>
     </div>
 
@@ -500,12 +485,6 @@
     <script
       src="https://cdn.jsdelivr.net/npm/luxon@3.7.2/build/global/luxon.min.js"
       integrity="sha384-MPG/j0tMZel8D/wdSK2M2n+fUXFQ6lHE3r5wnJZ25xVC8KKtBOvT9BGMOmLfSxGT"
-      crossorigin="anonymous"
-      referrerpolicy="no-referrer"
-    ></script>
-    <script
-      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
       crossorigin="anonymous"
       referrerpolicy="no-referrer"
     ></script>
