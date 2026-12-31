@@ -19,9 +19,19 @@
   const RADAR_SLIDESHOW_MS = 3000;
   const RADAR_MAP_PROMPT_MS = 3000;
   const ADSB_FETCH_TIMEOUT_MS = 12000;
+  // Leaflet is loaded on first Radar open; keep version and SRI hashes pinned.
+  const LEAFLET_CSS = {
+    url: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+    integrity: "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=",
+  };
+  const LEAFLET_JS = {
+    url: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+    integrity: "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=",
+  };
 
   const state = {
     initialized: false,
+    initializing: false,
     map: null,
     centerMarker: null,
     rangeCircle: null,
@@ -851,24 +861,80 @@
     }).addTo(state.map);
   }
 
+  let leafletPromise = null;
+
+  function loadExternal(el) {
+    return new Promise(function (resolve, reject) {
+      el.onload = resolve;
+      el.onerror = function () {
+        el.remove();
+        reject(new Error("Cannot load " + (el.src || el.href)));
+      };
+    });
+  }
+
+  function loadLeaflet() {
+    if (leafletPromise) {
+      return leafletPromise;
+    }
+
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = LEAFLET_CSS.url;
+    link.integrity = LEAFLET_CSS.integrity;
+    link.crossOrigin = "anonymous";
+    link.referrerPolicy = "no-referrer";
+
+    const script = document.createElement("script");
+    script.src = LEAFLET_JS.url;
+    script.integrity = LEAFLET_JS.integrity;
+    script.crossOrigin = "anonymous";
+    script.referrerPolicy = "no-referrer";
+
+    const loaded = Promise.all([loadExternal(link), loadExternal(script)]);
+    // Keep Leaflet's CSS ahead of radar.css, as when it was a static <link>.
+    const radarCss = document.querySelector('link[href="radar.css"]');
+    document.head.insertBefore(link, radarCss);
+    document.head.appendChild(script);
+
+    leafletPromise = loaded.catch(function (err) {
+      leafletPromise = null;
+      throw err;
+    });
+    return leafletPromise;
+  }
+
   function initializeRadar() {
     if (state.initialized) {
       state.map.invalidateSize();
       return;
     }
+    if (state.initializing) {
+      return;
+    }
+    state.initializing = true;
 
     readSettings();
     cacheElements();
     updateRangeUi();
     setCardsPanelVisible(false);
+    setStatus("Loading map...", "info");
 
-    initMap();
-    bindEvents();
-
-    state.initialized = true;
-
-    // Try user location first; if denied, keep default center and let user scan manually.
-    useMyLocation();
+    loadLeaflet()
+      .then(function () {
+        initMap();
+        bindEvents();
+        state.initialized = true;
+        // Try user location first; if denied, keep default center and let user scan manually.
+        useMyLocation();
+      })
+      .catch(function (err) {
+        console.error("ERROR: Leaflet failed to load.", err);
+        setStatus("Map failed to load. Check your connection and reopen the Radar tab.", "error");
+      })
+      .finally(function () {
+        state.initializing = false;
+      });
   }
 
   window.initRadarTab = initializeRadar;

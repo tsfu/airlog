@@ -92,12 +92,12 @@ function getCountriesSet() {
   // get country codes from airport map
   const countrySet = new Set();
   trips.forEach((trip) => {
-    const airport1 = trip.departureIATA;
-    const airport2 = trip.arrivalIATA;
-    const countryCode1 = airportDataMap.get(airport1).country_code;
-    const countryCode2 = airportDataMap.get(airport2).country_code;
-    countrySet.add(countryCode1);
-    countrySet.add(countryCode2);
+    [trip.departureIATA, trip.arrivalIATA].forEach((iata) => {
+      const countryCode = airportDataMap.get(iata)?.country_code;
+      if (countryCode) {
+        countrySet.add(countryCode);
+      }
+    });
   });
   return countrySet;
 }
@@ -297,7 +297,7 @@ function loadStats() {
   let topAirportCount = airportsRanked[0].count;
   topAirportCount =
   topAirportCount + (topAirportCount > 1 ? " times" : " time");
-  const topAirportName = airportDataMap.get(topAirport).airport;
+  const topAirportName = airportDataMap.get(topAirport)?.airport || topAirport;
   $("#totalAirport").text(airportsTotal);
   $("#topAirport").text(topAirport);
   $("#topAirportCount").text(topAirportCount);
@@ -453,7 +453,9 @@ function loadStats() {
   title.textContent = "Airports Ranking";
   $("#airport-ranking").append(title);
   for (let i = 0; i < num; i++) {
-    const airportText = airportDataMap.get(airportsRanked[i].airport).airport;
+    const airportText =
+      airportDataMap.get(airportsRanked[i].airport)?.airport ||
+      airportsRanked[i].airport;
     const rankText = airportsRanked[i].count;
     const item = document.createElement("p");
     item.classList.add("ranking-text");
